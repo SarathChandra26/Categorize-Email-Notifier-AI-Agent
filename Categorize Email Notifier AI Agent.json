@@ -1,0 +1,243 @@
+{
+  "name": "Categorize Email Notifier AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [
+        -1184,
+        80
+      ],
+      "id": "1ddcee50-3d65-48d6-9276-b58c680c9870",
+      "name": "Email Trigger (IMAP)"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Categorize this email based on its content:  \n\n{{$json[\"textPlain\"]}}  \n\n### **Categories:**  \n1. **Spam** → Irrelevant, unsolicited, or scam emails.  \n2. **Important** → Urgent, requires immediate action, or high-priority messages.  \n3. **General** → Regular personal or business emails, not urgent.  \n4. **Promotion** → Marketing, ads, newsletters, or sales-related emails.  \n5. **Work** → Emails related to official work, projects, or professional communication.  \n\n### **Output Format:**  \n- **Category:** [Spam / Important / General / Promotion / Work]  \n- **Summary:** (Provide a brief summary of the email in 1-2 sentences)  \n\nEnsure the response is structured exactly as follows:  \n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        -832,
+        32
+      ],
+      "id": "ee48f42f-b646-4418-a277-bc017ff701bb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -864,
+        160
+      ],
+      "id": "6019787d-c6e8-4879-afe7-d68a3d275173",
+      "name": "OpenRouter Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n    const output = item.json.output || \"\";\n    const categoryMatch = output.match(/\\*\\*Category:\\*\\*\\s*(.+)/);\n    const summaryMatch = output.match(/\\*\\*Summary:\\*\\*\\s*(.+)/s);\n\n    return {\n        json: {\n            category: categoryMatch ? categoryMatch[1].trim() : \"Unknown\",\n            summary: summaryMatch ? summaryMatch[1].trim() : \"Could not extract data\"\n        }\n    };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        64
+      ],
+      "id": "be06a7f5-cf6a-4ff4-bd4f-a574e4b75fc9",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C08JJMZN3GV",
+          "mode": "list",
+          "cachedResultName": "alerts"
+        },
+        "text": "=🚨 *Important Email Alert!* 🚨   *From:* {{ $('Email Trigger (IMAP)').item.json.from }}  *Subject:* {{ $('Email Trigger (IMAP)').item.json.subject }}   *Received:* {{ $('Email Trigger (IMAP)').item.json.date }}  ",
+        "otherOptions": {
+          "mrkdwn": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        112,
+        48
+      ],
+      "id": "b24d741e-f1a8-4670-91ba-3a977bd2b347",
+      "name": "Slack",
+      "webhookId": "c1b66b69-faa3-415f-85da-ef6b6c7f4802"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.filter(item => {\n  const category = $input.first().json.category;  \n  return category === \"Important\" || category === \"Promotion\" || category === \"Sponsorship\";\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        -16
+      ],
+      "id": "6a907f9b-c111-44de-b7f3-246163437d97",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "content": "## 📥 Fetch Emails\nDescription: Connects to your mailbox via IMAP (or Gmail/Outlook) and retrieves new incoming emails, including sender, subject, date, and content.\n(Trigger node — starts the workflow when a new email arrives.)",
+        "height": 432,
+        "width": 304
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        -144
+      ],
+      "id": "df4e54d9-13a8-42f8-bd8b-1d1851ef9634",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 🧠 Categorize Emails (AI)\nDescription: Uses an AI model (e.g., GPT-4 mini, OpenRouter) to analyze email content and assign a category such as Important, Promotion, Sponsor, Work, or Spam. Also returns a short summary of the email.",
+        "height": 432,
+        "width": 352,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        -144
+      ],
+      "id": "52d50c2e-fd84-4bcb-8d34-f8695573056f",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 🎯 Filter Target Categories”\nDescription: Filters only emails marked as Important, Promotion, or Sponsor.",
+        "height": 448,
+        "width": 464,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -160
+      ],
+      "id": "1d2e2c5e-e0b1-44f0-8d71-6cc736899cdd",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 🔔 Send Slack Alert\nDescription: Sends a formatted message to your team’s Slack channel notifying about the filtered emails.",
+        "height": 448,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        48,
+        -160
+      ],
+      "id": "ac48773f-20ef-400c-87cf-f3bc5c728c77",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Categorize Email Notifier AI Agent \nA fully automated, AI-powered email management system built in n8n Web. It intelligently fetches incoming emails, categorizes them using AI, filters key messages (Important, Promotion, Sponsor), sends instant team alerts via Slack\n",
+        "width": 1440,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1216,
+        -320
+      ],
+      "id": "e321bb23-33cf-4363-a14c-9508b02675c1",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Email Trigger (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "97125ea2-1004-4b3d-8905-bba4fa653696",
+  "meta": {
+    "instanceId": "2138b2c3618a797298dc85df520f7db3eb4932da8890fbc14ca8edef0ba19d02"
+  },
+  "id": "UmiAbLiAo6gTDxDw",
+  "tags": []
+}
